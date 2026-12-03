@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spotify Retention AI | User Churn &amp; Subscription Analytics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #121212;
+      --bg-surface: #181818;
+      --bg-elevated: #222222;
+      --bg-interactive: #2a2a2a;
+      --border-subtle: rgba(255, 255, 255, 0.1);
+      --border-strong: rgba(255, 255, 255, 0.22);
+      --text-primary: #ffffff;
+      --text-secondary: #b3b3b3;
+      --text-muted: #8a8a8a;
+      --accent-green: #1db954;
+      --accent-green-bright: #1ed760;
+      --accent-green-dim: rgba(29, 185, 84, 0.16);
+      --risk-low: #1ed760;
+      --risk-low-bg: rgba(30, 215, 96, 0.14);
+      --risk-med: #f59e0b;
+      --risk-med-bg: rgba(245, 158, 11, 0.15);
+      --risk-high: #f87171;
+      --risk-high-bg: rgba(248, 113, 113, 0.16);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      color-scheme: dark;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background:
+        radial-gradient(circle at 12% 0%, rgba(29, 185, 84, 0.16), transparent 36%),
+        radial-gradient(circle at 88% 8%, rgba(29, 185, 84, 0.08), transparent 30%),
+        var(--bg-base);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: min(1280px, 100% - 2rem);
+      margin-inline: auto;
+    }
+
+    /* Focus visibility */
+    :focus-visible {
+      outline: 3px solid var(--accent-green-bright);
+      outline-offset: 2px;
+    }
+
+    /* Header */
+    .site-header {
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(18, 18, 18, 0.88);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-block: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      color: #000000;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 6px 20px rgba(29, 185, 84, 0.35);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: clamp(1.15rem, 2vw, 1.45rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-subtitle {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 40px;
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      text-decoration: none;
+      font-size: 0.875rem;
+      font-weight: 600;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .nav-pill:hover {
+      background: var(--bg-interactive);
+      border-color: var(--border-strong);
+    }
+
+    .model-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      background: var(--accent-green-dim);
+      border: 1px solid rgba(29, 185, 84, 0.4);
+      color: var(--accent-green-bright);
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-green-bright);
+    }
+
+    /* Main Layout */
+    main {
+      padding-block: 1.75rem 3rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.75rem;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1.1rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .kpi-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-meta {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    /* Simulator Workspace Grid */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .card-subtitle {
+      margin: 0.2rem 0 0;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    /* Preset Personas */
+    .persona-strip {
+      margin-bottom: 1.35rem;
+    }
+
+    .persona-heading {
+      margin: 0 0 0.65rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+
+    .persona-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 0.65rem;
+    }
+
+    .persona-btn {
+      text-align: left;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.7rem 0.85rem;
+      min-height: 48px;
+      color: var(--text-primary);
+      cursor: pointer;
+      font: inherit;
+      transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .persona-btn:hover {
+      background: var(--bg-interactive);
+      border-color: var(--accent-green);
+      transform: translateY(-1px);
+    }
+
+    .persona-btn.is-active {
+      border-color: var(--accent-green-bright);
+      background: var(--accent-green-dim);
+    }
+
+    .persona-name {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .persona-sub {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      margin-top: 0.15rem;
+    }
+
+    /* Form Styling following modern-web-guidance */
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    fieldset {
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1.1rem;
+      margin: 0;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    legend {
+      padding-inline: 0.5rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent-green-bright);
+      letter-spacing: 0.03em;
+    }
+
+    .fields-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 1rem;
+      margin-top: 0.5rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .field-label {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+
+    .field-value-chip {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--accent-green-bright);
+    }
+
+    .field-hint {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    input[type="number"],
+    select {
+      font: inherit;
+      font-size: max(1rem, 1em);
+      min-height: 48px;
+      padding: 0.6rem 0.85rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      width: 100%;
+    }
+
+    input[type="number"]:user-invalid,
+    select:user-invalid {
+      border-color: var(--risk-high);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-green);
+      min-height: 32px;
+      cursor: pointer;
+    }
+
+    /* Radio option groups (2-5 choices per modern-web-guidance) */
+    .radio-group-block {
+      margin-top: 0.85rem;
+    }
+
+    .radio-group-title {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin-bottom: 0.45rem;
+    }
+
+    .radio-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .radio-pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .radio-pill input[type="radio"] {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      margin: -1px;
+    }
+
+    .radio-pill label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0.45rem 0.95rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .radio-pill input[type="radio"]:checked + label {
+      background: var(--accent-green);
+      border-color: var(--accent-green);
+      color: #000000;
+      font-weight: 700;
+    }
+
+    .radio-pill input[type="radio"]:focus-visible + label {
+      outline: 3px solid var(--accent-green-bright);
+      outline-offset: 2px;
+    }
+
+    /* Checkbox switch */
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      min-height: 48px;
+      margin-top: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--accent-green);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .checkbox-row label {
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    /* Form Actions */
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .btn-primary {
+      flex: 1 1 220px;
+      min-height: 50px;
+      padding: 0.75rem 1.4rem;
+      border: none;
+      border-radius: 999px;
+      background: var(--accent-green);
+      color: #000000;
+      font: inherit;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-green-bright);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .btn-secondary {
+      min-height: 50px;
+      padding: 0.75rem 1.2rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: transparent;
+      color: var(--text-primary);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-interactive);
+    }
+
+    .error-banner {
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-sm);
+      background: var(--risk-high-bg);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      color: #fecaca;
+      font-size: 0.88rem;
+    }
+
+    /* Prediction Output Panel */
+    .prediction-card {
+      position: sticky;
+      top: 5.5rem;
+    }
+
+    .gauge-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 1rem 0 1.25rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .gauge-svg {
+      width: 184px;
+      height: 184px;
+    }
+
+    .gauge-track {
+      fill: none;
+      stroke: #2c2c2c;
+      stroke-width: 14;
+    }
+
+    .gauge-progress {
+      fill: none;
+      stroke: var(--accent-green);
+      stroke-width: 14;
+      stroke-linecap: round;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+      transition: stroke-dashoffset 0.55s ease, stroke 0.3s ease;
+    }
+
+    .gauge-pct {
+      font-family: var(--font-mono);
+      font-size: 1.9rem;
+      font-weight: 800;
+      fill: var(--text-primary);
+    }
+
+    .gauge-sub {
+      font-size: 0.75rem;
+      fill: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .risk-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      margin-top: 0.75rem;
+      padding: 0.4rem 0.95rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .risk-low {
+      background: var(--risk-low-bg);
+      color: var(--risk-low);
+      border: 1px solid rgba(30, 215, 96, 0.4);
+    }
+
+    .risk-moderate {
+      background: var(--risk-med-bg);
+      color: var(--risk-med);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+
+    .risk-high {
+      background: var(--risk-high-bg);
+      color: var(--risk-high);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+    }
+
+    .pred-label-text {
+      margin: 0.5rem 0 0;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .prob-split {
+      width: 100%;
+      margin-top: 1rem;
+    }
+
+    .prob-split-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.35rem;
+      font-family: var(--font-mono);
+    }
+
+    .prob-bar-track {
+      height: 10px;
+      border-radius: 999px;
+      background: #2c2c2c;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .prob-bar-retain {
+      background: var(--accent-green);
+      transition: width 0.4s ease;
+    }
+
+    .prob-bar-churn {
+      background: var(--risk-high);
+      transition: width 0.4s ease;
+    }
+
+    .insight-block {
+      margin-top: 1.2rem;
+    }
+
+    .insight-block h3 {
+      margin: 0 0 0.6rem;
+      font-size: 0.92rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+
+    .signal-list,
+    .action-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .signal-item {
+      padding: 0.65rem 0.8rem;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border-left: 4px solid var(--border-strong);
+      font-size: 0.85rem;
+    }
+
+    .signal-item.is-warning {
+      border-left-color: var(--risk-med);
+    }
+
+    .signal-item.is-positive {
+      border-left-color: var(--accent-green);
+    }
+
+    .signal-metric {
+      font-weight: 700;
+      display: block;
+      margin-bottom: 0.1rem;
+    }
+
+    .action-item {
+      padding: 0.65rem 0.8rem;
+      border-radius: var(--radius-sm);
+      background: rgba(29, 185, 84, 0.08);
+      border: 1px solid rgba(29, 185, 84, 0.25);
+      font-size: 0.86rem;
+    }
+
+    /* Analytics Section */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 960px) {
+      .analytics-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .full-span {
+      grid-column: 1 / -1;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      padding: 0.72rem 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    td.mono {
+      font-family: var(--font-mono);
+    }
+
+    tr.winner-row {
+      background: rgba(29, 185, 84, 0.1);
+    }
+
+    .winner-tag {
+      display: inline-block;
+      margin-left: 0.45rem;
+      padding: 0.15rem 0.45rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      background: var(--accent-green);
+      color: #000000;
+    }
+
+    /* Feature Importance & Cohort Bars */
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+    }
+
+    .bar-track {
+      height: 9px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-green), var(--accent-green-bright));
+      width: var(--bar-w, 0%);
+    }
+
+    .cohort-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+
+    .cohort-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+    }
+
+    .cohort-box h3 {
+      margin: 0 0 0.75rem;
+      font-size: 0.92rem;
+      color: var(--accent-green-bright);
+    }
+
+    .site-footer {
+      border-top: 1px solid var(--border-subtle);
+      padding-block: 1.5rem;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2a10 10 0 1 0 10 10A10.01 10.01 0 0 0 12 2Zm4.58 14.42a.62.62 0 0 1-.85.2c-2.34-1.43-5.29-1.75-8.76-.96a.62.62 0 1 1-.27-1.21c3.8-.87 7.06-.5 9.68 1.1a.62.62 0 0 1 .2.87Zm1.22-2.72a.78.78 0 0 1-1.07.26c-2.68-1.65-6.77-2.12-9.94-1.16a.78.78 0 1 1-.45-1.49c3.62-1.1 8.13-.57 11.2 1.32a.78.78 0 0 1 .26 1.07Zm.1-2.83c-3.21-1.91-8.52-2.08-11.58-1.15a.93.93 0 1 1-.54-1.78c3.52-1.07 9.38-.86 13.07 1.33a.93.93 0 0 1-.95 1.6Z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Spotify Retention AI</h1>
+          <p class="brand-subtitle">Subscription Churn Prediction &amp; Listener Behavioral Analytics</p>
+        </div>
+      </div>
+
+      <nav class="header-nav" aria-label="Dashboard sections">
+        <a class="nav-pill" href="#predictor">Risk Predictor</a>
+        <a class="nav-pill" href="#benchmarks">Model Benchmarks</a>
+        <a class="nav-pill" href="#cohorts">Cohort Insights</a>
+        <span class="model-badge">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          {{ metadata.best_model.name }}
+        </span>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Top KPI Bar -->
+    <section aria-label="Dataset and model summary">
+      <div class="kpi-grid">
+        <article class="kpi-card">
+          <span class="kpi-label">Training Cohort</span>
+          <span class="kpi-value">{{ "{:,}".format(metadata.dataset_insights.total_rows) }}</span>
+          <span class="kpi-meta">Spotify user records (0 missing values)</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Baseline Churn Rate</span>
+          <span class="kpi-value">{{ metadata.dataset_insights.churn_rate_pct }}%</span>
+          <span class="kpi-meta">{{ "{:,}".format(metadata.dataset_insights.churned_count) }} churned vs {{ "{:,}".format(metadata.dataset_insights.retained_count) }} retained</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Selected Test ROC-AUC</span>
+          <span class="kpi-value">{{ "%.4f"|format(metadata.best_model.roc_auc) }}</span>
+          <span class="kpi-meta">F1: {{ "%.4f"|format(metadata.best_model.f1) }} | Recall: {{ "%.4f"|format(metadata.best_model.recall) }}</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Imbalance Strategy</span>
+          <span class="kpi-value">Balanced</span>
+          <span class="kpi-meta">Stratified 80/20 + class-weighted training</span>
+        </article>
+      </div>
+    </section>
+
+    <!-- Predictor Workspace -->
+    <section id="predictor" class="workspace-grid" aria-labelledby="predictor-heading">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 id="predictor-heading" class="card-title">Listener Churn Simulator</h2>
+            <p class="card-subtitle">Load a preset test persona or tune user telemetry to forecast churn probability.</p>
+          </div>
+        </div>
+
+        <div class="persona-strip">
+          <p class="persona-heading">Preset Test Personas (Dataset Archetypes)</p>
+          <div class="persona-grid">
+            {% for persona in personas %}
+            <button
+              type="button"
+              class="persona-btn"
+              data-persona-id="{{ persona.id }}"
+            >
+              <span class="persona-name">{{ persona.name }}</span>
+              <span class="persona-sub">{{ persona.subtitle }}</span>
+            </button>
+            {% endfor %}
+          </div>
+        </div>
+
+        <form id="churn-form" action="/predict" method="POST" aria-labelledby="predictor-heading">
+          <fieldset>
+            <legend>1. Listener Profile</legend>
+            <div class="fields-row">
+              <div class="field">
+                <label class="field-label" for="age">
+                  <span>Age (years)</span>
+                  <span class="field-value-chip" id="age-chip">35</span>
+                </label>
+                <input
+                  type="number"
+                  id="age"
+                  name="age"
+                  min="13"
+                  max="100"
+                  step="1"
+                  value="35"
+                  required
+                  aria-describedby="age-hint"
+                >
+                <span id="age-hint" class="field-hint">Dataset range: {{ metadata.dataset_insights.numeric_stats.age.min|int }}–{{ metadata.dataset_insights.numeric_stats.age.max|int }} yrs</span>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="country">Country Market</label>
+                <select id="country" name="country" required>
+                  {% for c in categorical_options.country %}
+                  <option value="{{ c }}" {% if c == 'US' %}selected{% endif %}>{{ c }}</option>
+                  {% endfor %}
+                </select>
+                <span class="field-hint">8 regional Spotify markets</span>
+              </div>
+            </div>
+
+            <div class="radio-group-block">
+              <span class="radio-group-title" id="gender-group-label">Gender Segment</span>
+              <div class="radio-pills" role="radiogroup" aria-labelledby="gender-group-label">
+                {% for g in categorical_options.gender %}
+                <div class="radio-pill">
+                  <input
+                    type="radio"
+                    id="gender-{{ g|lower }}"
+                    name="gender"
+                    value="{{ g }}"
+                    {% if g == 'Female' %}checked{% endif %}
+                    required
+                  >
+                  <label for="gender-{{ g|lower }}">{{ g }}</label>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>2. Subscription &amp; Device Tier</legend>
+            <div class="radio-group-block" style="margin-top: 0.25rem;">
+              <span class="radio-group-title" id="sub-group-label">Subscription Plan</span>
+              <div class="radio-pills" role="radiogroup" aria-labelledby="sub-group-label">
+                {% for s in categorical_options.subscription_type %}
+                <div class="radio-pill">
+                  <input
+                    type="radio"
+                    id="sub-{{ s|lower }}"
+                    name="subscription_type"
+                    value="{{ s }}"
+                    {% if s == 'Premium' %}checked{% endif %}
+                    required
+                  >
+                  <label for="sub-{{ s|lower }}">{{ s }}</label>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="radio-group-block">
+              <span class="radio-group-title" id="device-group-label">Primary Listening Device</span>
+              <div class="radio-pills" role="radiogroup" aria-labelledby="device-group-label">
+                {% for d in categorical_options.device_type %}
+                <div class="radio-pill">
+                  <input
+                    type="radio"
+                    id="device-{{ d|lower }}"
+                    name="device_type"
+                    value="{{ d }}"
+                    {% if d == 'Mobile' %}checked{% endif %}
+                    required
+                  >
+                  <label for="device-{{ d|lower }}">{{ d }}</label>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="checkbox-row">
+              <input type="checkbox" id="offline_listening" name="offline_listening" value="1" checked>
+              <label for="offline_listening">Offline Listening Enabled (Downloads active)</label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>3. Behavioral Listening Telemetry</legend>
+            <div class="fields-row">
+              <div class="field">
+                <label class="field-label" for="listening_time">
+                  <span>Daily Listening (min)</span>
+                  <span class="field-value-chip" id="listening-chip">154 min</span>
+                </label>
+                <input
+                  type="range"
+                  id="listening_time_slider"
+                  min="0"
+                  max="360"
+                  step="1"
+                  value="154"
+                  aria-label="Daily listening time slider"
+                >
+                <input
+                  type="number"
+                  id="listening_time"
+                  name="listening_time"
+                  min="0"
+                  max="1440"
+                  step="1"
+                  value="154"
+                  required
+                >
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="songs_played_per_day">
+                  <span>Songs Played / Day</span>
+                  <span class="field-value-chip" id="songs-chip">50 songs</span>
+                </label>
+                <input
+                  type="range"
+                  id="songs_slider"
+                  min="0"
+                  max="120"
+                  step="1"
+                  value="50"
+                  aria-label="Songs played per day slider"
+                >
+                <input
+                  type="number"
+                  id="songs_played_per_day"
+                  name="songs_played_per_day"
+                  min="0"
+                  max="500"
+                  step="1"
+                  value="50"
+                  required
+                >
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="skip_rate">
+                  <span>Skip Rate (0.00–1.00)</span>
+                  <span class="field-value-chip" id="skip-chip">0.30</span>
+                </label>
+                <input
+                  type="range"
+                  id="skip_slider"
+                  min="0"
+                  max="1"
+                  step="0.01"
+                  value="0.30"
+                  aria-label="Track skip rate slider"
+                >
+                <input
+                  type="number"
+                  id="skip_rate"
+                  name="skip_rate"
+                  min="0"
+                  max="1"
+                  step="0.01"
+                  value="0.30"
+                  required
+                >
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="ads_listened_per_week">
+                  <span>Ads Listened / Week</span>
+                  <span class="field-value-chip" id="ads-chip">0 ads</span>
+                </label>
+                <input
+                  type="range"
+                  id="ads_slider"
+                  min="0"
+                  max="60"
+                  step="1"
+                  value="0"
+                  aria-label="Weekly ads listened slider"
+                >
+                <input
+                  type="number"
+                  id="ads_listened_per_week"
+                  name="ads_listened_per_week"
+                  min="0"
+                  max="200"
+                  step="1"
+                  value="0"
+                  required
+                >
+              </div>
+            </div>
+          </fieldset>
+
+          <div id="form-error" class="error-banner" role="alert" hidden></div>
+
+          <div class="form-actions">
+            <button type="submit" id="predict-submit" class="btn-primary">Predict Churn Risk</button>
+            <button type="button" id="reset-btn" class="btn-secondary">Reset Defaults</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Live Prediction Panel -->
+      <aside class="card prediction-card" aria-live="polite" aria-labelledby="result-heading">
+        <div class="card-header" style="margin-bottom: 0.5rem;">
+          <div>
+            <h2 id="result-heading" class="card-title">Retention Risk Assessment</h2>
+            <p class="card-subtitle" id="result-model-meta">Model: {{ metadata.best_model.name }}</p>
+          </div>
+        </div>
+
+        <div class="gauge-wrapper">
+          <svg
+            class="gauge-svg"
+            viewBox="0 0 160 160"
+            role="img"
+            id="risk-gauge-svg"
+            aria-label="Predicted churn probability gauge"
+          >
+            <circle class="gauge-track" cx="80" cy="80" r="62"></circle>
+            <circle
+              id="gauge-arc"
+              class="gauge-progress"
+              cx="80"
+              cy="80"
+              r="62"
+              stroke-dasharray="389.56"
+              stroke-dashoffset="200"
+            ></circle>
+            <text x="80" y="78" text-anchor="middle" class="gauge-pct" id="gauge-pct-text">--%</text>
+            <text x="80" y="100" text-anchor="middle" class="gauge-sub">Churn Risk</text>
+          </svg>
+
+          <span id="risk-tier-badge" class="risk-badge risk-moderate">Awaiting Simulation</span>
+          <p id="prediction-label" class="pred-label-text">Run a prediction or select a persona</p>
+
+          <div class="prob-split">
+            <div class="prob-split-labels">
+              <span id="retain-prob-text">Retain: --%</span>
+              <span id="churn-prob-text">Churn: --%</span>
+            </div>
+            <div class="prob-bar-track" aria-hidden="true">
+              <div id="bar-retain" class="prob-bar-retain" style="width: 50%;"></div>
+              <div id="bar-churn" class="prob-bar-churn" style="width: 50%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="insight-block">
+          <h3>Behavioral Signals</h3>
+          <ul id="driver-signals-list" class="signal-list">
+            <li class="signal-item">Select a preset persona or click <strong>Predict Churn Risk</strong> to inspect behavioral risk factors.</li>
+          </ul>
+        </div>
+
+        <div class="insight-block">
+          <h3>Recommended Retention Playbook</h3>
+          <ul id="recommendations-list" class="action-list">
+            <li class="action-item">Tailored Spotify retention offers will appear here after prediction.</li>
+          </ul>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Model Benchmarks & Feature Importance -->
+    <section id="benchmarks" class="analytics-grid" aria-label="Model evaluation and feature insights">
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Model Benchmark Comparison</h2>
+            <p class="card-subtitle">5-fold Stratified CV + 20% Held-out Test Evaluation (Class-Balanced)</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Classifier</th>
+                <th>CV AUC</th>
+                <th>Test AUC</th>
+                <th>F1</th>
+                <th>Recall</th>
+                <th>Bal. Acc</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for m in metadata.model_benchmarks %}
+              <tr class="{% if loop.first %}winner-row{% endif %}">
+                <td>
+                  {{ m.name }}
+                  {% if loop.first %}<span class="winner-tag">BEST</span>{% endif %}
+                </td>
+                <td class="mono">{{ "%.4f"|format(m.cv_roc_auc) }}</td>
+                <td class="mono">{{ "%.4f"|format(m.roc_auc) }}</td>
+                <td class="mono">{{ "%.4f"|format(m.f1) }}</td>
+                <td class="mono">{{ "%.4f"|format(m.recall) }}</td>
+                <td class="mono">{{ "%.4f"|format(m.balanced_accuracy) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Permutation Feature Importance</h2>
+            <p class="card-subtitle">Relative ROC-AUC contribution across the 10 raw listener features</p>
+          </div>
+        </div>
+        <div class="bar-list">
+          {% for item in feature_importances[:8] %}
+          <div class="bar-row">
+            <div class="bar-meta">
+              <span>{{ item.label }}</span>
+              <span class="mono">{{ "%.1f"|format(item.importance_pct) }}%</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="--bar-w: {{ [item.importance_pct, 100]|min }}%;"></div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </article>
+
+      <!-- Cohort Churn Breakdown -->
+      <article id="cohorts" class="card full-span">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Cohort Churn Breakdown</h2>
+            <p class="card-subtitle">Observed churn rate (%) across subscription tiers, devices, and top markets</p>
+          </div>
+        </div>
+        <div class="cohort-cards">
+          <div class="cohort-box">
+            <h3>By Subscription Plan</h3>
+            <div class="bar-list">
+              {% for row in metadata.dataset_insights.cohort_churn_rates.subscription_type %}
+              <div class="bar-row">
+                <div class="bar-meta">
+                  <span>{{ row.value }} ({{ "{:,}".format(row.users) }})</span>
+                  <span class="mono">{{ "%.2f"|format(row.churn_rate) }}%</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill" style="--bar-w: {{ [row.churn_rate * 2.5, 100]|min }}%;"></div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="cohort-box">
+            <h3>By Device Type</h3>
+            <div class="bar-list">
+              {% for row in metadata.dataset_insights.cohort_churn_rates.device_type %}
+              <div class="bar-row">
+                <div class="bar-meta">
+                  <span>{{ row.value }} ({{ "{:,}".format(row.users) }})</span>
+                  <span class="mono">{{ "%.2f"|format(row.churn_rate) }}%</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill" style="--bar-w: {{ [row.churn_rate * 2.5, 100]|min }}%;"></div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="cohort-box">
+            <h3>By Country Market</h3>
+            <div class="bar-list">
+              {% for row in metadata.dataset_insights.cohort_churn_rates.country[:5] %}
+              <div class="bar-row">
+                <div class="bar-meta">
+                  <span>{{ row.value }} ({{ "{:,}".format(row.users) }})</span>
+                  <span class="mono">{{ "%.2f"|format(row.churn_rate) }}%</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill" style="--bar-w: {{ [row.churn_rate * 2.5, 100]|min }}%;"></div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="container site-footer">
+    <span>Spotify Retention AI • B.Tech AI (3rd Sem) Machine Learning End-Term Project</span>
+    <span>Dataset: Kaggle <code>nabihazahid/spotify-dataset-for-churn-analysis</code> (8,000 users)</span>
+  </footer>
+
+  <script>
+    const PERSONAS = {{ personas | tojson }};
+    const CIRCUMFERENCE = 2 * Math.PI * 62;
+
+    const form = document.getElementById("churn-form");
+    const submitBtn = document.getElementById("predict-submit");
+    const resetBtn = document.getElementById("reset-btn");
+    const errorBox = document.getElementById("form-error");
+
+    const gaugeArc = document.getElementById("gauge-arc");
+    const gaugePctText = document.getElementById("gauge-pct-text");
+    const gaugeSvg = document.getElementById("risk-gauge-svg");
+    const riskBadge = document.getElementById("risk-tier-badge");
+    const predLabel = document.getElementById("prediction-label");
+    const retainProbText = document.getElementById("retain-prob-text");
+    const churnProbText = document.getElementById("churn-prob-text");
+    const barRetain = document.getElementById("bar-retain");
+    const barChurn = document.getElementById("bar-churn");
+    const signalsList = document.getElementById("driver-signals-list");
+    const recsList = document.getElementById("recommendations-list");
+
+    const sliderBindings = [
+      { slider: "listening_time_slider", input: "listening_time", chip: "listening-chip", suffix: " min" },
+      { slider: "songs_slider", input: "songs_played_per_day", chip: "songs-chip", suffix: " songs" },
+      { slider: "skip_slider", input: "skip_rate", chip: "skip-chip", suffix: "" },
+      { slider: "ads_slider", input: "ads_listened_per_week", chip: "ads-chip", suffix: " ads" },
+    ];
+
+    function syncChip(inputEl, chipEl, suffix) {
+      chipEl.textContent = `${inputEl.value}${suffix}`;
+    }
+
+    sliderBindings.forEach(({ slider, input, chip, suffix }) => {
+      const sliderEl = document.getElementById(slider);
+      const inputEl = document.getElementById(input);
+      const chipEl = document.getElementById(chip);
+
+      sliderEl.addEventListener("input", () => {
+        inputEl.value = sliderEl.value;
+        syncChip(inputEl, chipEl, suffix);
+      });
+
+      inputEl.addEventListener("input", () => {
+        if (inputEl.value !== "") {
+          sliderEl.value = inputEl.value;
+          syncChip(inputEl, chipEl, suffix);
+        }
+      });
+    });
+
+    const ageInput = document.getElementById("age");
+    const ageChip = document.getElementById("age-chip");
+    ageInput.addEventListener("input", () => {
+      ageChip.textContent = ageInput.value || "--";
+    });
+
+    function collectPayload() {
+      const fd = new FormData(form);
+      return {
+        gender: fd.get("gender"),
+        country: fd.get("country"),
+        subscription_type: fd.get("subscription_type"),
+        device_type: fd.get("device_type"),
+        age: Number(fd.get("age")),
+        listening_time: Number(fd.get("listening_time")),
+        songs_played_per_day: Number(fd.get("songs_played_per_day")),
+        skip_rate: Number(fd.get("skip_rate")),
+        ads_listened_per_week: Number(fd.get("ads_listened_per_week")),
+        offline_listening: document.getElementById("offline_listening").checked ? 1 : 0,
+      };
+    }
+
+    function applyFeatures(features) {
+      const setRadio = (name, value) => {
+        const el = form.querySelector(`input[name="${name}"][value="${value}"]`);
+        if (el) el.checked = true;
+      };
+
+      setRadio("gender", features.gender);
+      setRadio("subscription_type", features.subscription_type);
+      setRadio("device_type", features.device_type);
+      document.getElementById("country").value = features.country;
+      document.getElementById("offline_listening").checked = Number(features.offline_listening) === 1;
+
+      ageInput.value = features.age;
+      ageChip.textContent = features.age;
+
+      document.getElementById("listening_time").value = features.listening_time;
+      document.getElementById("listening_time_slider").value = features.listening_time;
+      document.getElementById("listening-chip").textContent = `${features.listening_time} min`;
+
+      document.getElementById("songs_played_per_day").value = features.songs_played_per_day;
+      document.getElementById("songs_slider").value = features.songs_played_per_day;
+      document.getElementById("songs-chip").textContent = `${features.songs_played_per_day} songs`;
+
+      document.getElementById("skip_rate").value = features.skip_rate;
+      document.getElementById("skip_slider").value = features.skip_rate;
+      document.getElementById("skip-chip").textContent = features.skip_rate;
+
+      document.getElementById("ads_listened_per_week").value = features.ads_listened_per_week;
+      document.getElementById("ads_slider").value = features.ads_listened_per_week;
+      document.getElementById("ads-chip").textContent = `${features.ads_listened_per_week} ads`;
+    }
+
+    function renderPrediction(data) {
+      const churnPct = Number(data.churn_probability);
+      const retainPct = Number(data.retention_probability);
+      const offset = CIRCUMFERENCE * (1 - churnPct / 100);
+
+      gaugeArc.style.strokeDasharray = CIRCUMFERENCE.toFixed(2);
+      gaugeArc.style.strokeDashoffset = offset.toFixed(2);
+      gaugePctText.textContent = `${churnPct.toFixed(1)}%`;
+      gaugeSvg.setAttribute("aria-label", `Predicted churn probability ${churnPct.toFixed(1)} percent, ${data.risk_tier}`);
+
+      riskBadge.className = "risk-badge";
+      if (data.risk_tier === "High Risk") {
+        riskBadge.classList.add("risk-high");
+        gaugeArc.style.stroke = "var(--risk-high)";
+      } else if (data.risk_tier === "Moderate Risk") {
+        riskBadge.classList.add("risk-moderate");
+        gaugeArc.style.stroke = "var(--risk-med)";
+      } else {
+        riskBadge.classList.add("risk-low");
+        gaugeArc.style.stroke = "var(--risk-low)";
+      }
+
+      riskBadge.textContent = data.risk_tier;
+      predLabel.textContent = `${data.label} (Threshold ${data.threshold_used}%)`;
+      retainProbText.textContent = `Retain: ${retainPct.toFixed(1)}%`;
+      churnProbText.textContent = `Churn: ${churnPct.toFixed(1)}%`;
+      barRetain.style.width = `${retainPct}%`;
+      barChurn.style.width = `${churnPct}%`;
+
+      signalsList.innerHTML = "";
+      data.driver_signals.forEach((sig) => {
+        const li = document.createElement("li");
+        li.className = `signal-item ${sig.status === "warning" ? "is-warning" : sig.status === "positive" ? "is-positive" : ""}`;
+        const title = document.createElement("span");
+        title.className = "signal-metric";
+        title.textContent = sig.metric;
+        const body = document.createTextNode(sig.detail);
+        li.appendChild(title);
+        li.appendChild(body);
+        signalsList.appendChild(li);
+      });
+
+      recsList.innerHTML = "";
+      data.retention_recommendations.forEach((rec) => {
+        const li = document.createElement("li");
+        li.className = "action-item";
+        li.textContent = rec;
+        recsList.appendChild(li);
+      });
+    }
+
+    async function runPrediction() {
+      errorBox.hidden = true;
+      errorBox.textContent = "";
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Scoring...";
+
+      try {
+        const response = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(collectPayload()),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          const msg = Array.isArray(data.details) ? data.details.join(" ") : (data.error || "Prediction failed.");
+          throw new Error(msg);
+        }
+        renderPrediction(data);
+      } catch (err) {
+        errorBox.textContent = err.message;
+        errorBox.hidden = false;
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Predict Churn Risk";
+      }
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      runPrediction();
+    });
+
+    document.querySelectorAll(".persona-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const persona = PERSONAS.find((p) => p.id === btn.dataset.personaId);
+        if (!persona) return;
+        document.querySelectorAll(".persona-btn").forEach((b) => b.classList.remove("is-active"));
+        btn.classList.add("is-active");
+        applyFeatures(persona.features);
+        runPrediction();
+      });
+    });
+
+    resetBtn.addEventListener("click", () => {
+      document.querySelectorAll(".persona-btn").forEach((b) => b.classList.remove("is-active"));
+      applyFeatures({
+        gender: "Female",
+        country: "US",
+        subscription_type: "Premium",
+        device_type: "Mobile",
+        age: 35,
+        listening_time: 154,
+        songs_played_per_day: 50,
+        skip_rate: 0.30,
+        ads_listened_per_week: 0,
+        offline_listening: 1,
+      });
+      runPrediction();
+    });
+
+    // Run initial prediction on load so dashboard is immediately informative
+    window.addEventListener("DOMContentLoaded", runPrediction);
+  </script>
+</body>
+</html>

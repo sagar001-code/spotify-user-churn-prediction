@@ -1,0 +1,420 @@
+{
+  "generated_at_utc": "2026-12-02T18:22:21.781974+00:00",
+  "dataset_file": "spotify_churn_dataset.csv",
+  "feature_columns": [
+    "gender",
+    "country",
+    "subscription_type",
+    "device_type",
+    "age",
+    "listening_time",
+    "songs_played_per_day",
+    "skip_rate",
+    "ads_listened_per_week",
+    "offline_listening"
+  ],
+  "numeric_features": [
+    "age",
+    "listening_time",
+    "songs_played_per_day",
+    "skip_rate",
+    "ads_listened_per_week",
+    "offline_listening"
+  ],
+  "categorical_features": [
+    "gender",
+    "country",
+    "subscription_type",
+    "device_type"
+  ],
+  "target_column": "is_churned",
+  "best_model": {
+    "name": "HistGradientBoosting (Balanced)",
+    "key": "hist_gradient_boosting",
+    "cv_roc_auc": 0.5061,
+    "cv_f1": 0.3167,
+    "cv_recall": 0.3935,
+    "cv_balanced_accuracy": 0.5066,
+    "roc_auc": 0.5252,
+    "pr_auc": 0.2812,
+    "f1": 0.3496,
+    "recall": 0.4589,
+    "precision": 0.2823,
+    "balanced_accuracy": 0.5258,
+    "accuracy": 0.5581,
+    "confusion_matrix": {
+      "tn": 703,
+      "fp": 483,
+      "fn": 224,
+      "tp": 190
+    }
+  },
+  "decision_threshold": 0.31,
+  "default_threshold": 0.5,
+  "test_probability_distribution": {
+    "p10": 0.3575,
+    "p50": 0.4827,
+    "p90": 0.5921
+  },
+  "model_benchmarks": [
+    {
+      "name": "HistGradientBoosting (Balanced)",
+      "key": "hist_gradient_boosting",
+      "cv_roc_auc": 0.5061,
+      "cv_f1": 0.3167,
+      "cv_recall": 0.3935,
+      "cv_balanced_accuracy": 0.5066,
+      "roc_auc": 0.5252,
+      "pr_auc": 0.2812,
+      "f1": 0.3496,
+      "recall": 0.4589,
+      "precision": 0.2823,
+      "balanced_accuracy": 0.5258,
+      "accuracy": 0.5581,
+      "confusion_matrix": {
+        "tn": 703,
+        "fp": 483,
+        "fn": 224,
+        "tp": 190
+      }
+    },
+    {
+      "name": "Random Forest (Balanced)",
+      "key": "random_forest",
+      "cv_roc_auc": 0.5046,
+      "cv_f1": 0.2306,
+      "cv_recall": 0.2009,
+      "cv_balanced_accuracy": 0.5064,
+      "roc_auc": 0.5209,
+      "pr_auc": 0.2823,
+      "f1": 0.2713,
+      "recall": 0.2464,
+      "precision": 0.3018,
+      "balanced_accuracy": 0.5237,
+      "accuracy": 0.6575,
+      "confusion_matrix": {
+        "tn": 950,
+        "fp": 236,
+        "fn": 312,
+        "tp": 102
+      }
+    },
+    {
+      "name": "Logistic Regression (Balanced)",
+      "key": "logistic_regression",
+      "cv_roc_auc": 0.5112,
+      "cv_f1": 0.3538,
+      "cv_recall": 0.5021,
+      "cv_balanced_accuracy": 0.5177,
+      "roc_auc": 0.4967,
+      "pr_auc": 0.2536,
+      "f1": 0.3444,
+      "recall": 0.4903,
+      "precision": 0.2654,
+      "balanced_accuracy": 0.5082,
+      "accuracy": 0.5169,
+      "confusion_matrix": {
+        "tn": 624,
+        "fp": 562,
+        "fn": 211,
+        "tp": 203
+      }
+    },
+    {
+      "name": "Gradient Boosting (Weighted)",
+      "key": "gradient_boosting",
+      "cv_roc_auc": 0.497,
+      "cv_f1": 0.3286,
+      "cv_recall": 0.4387,
+      "cv_balanced_accuracy": 0.5043,
+      "roc_auc": 0.5021,
+      "pr_auc": 0.2601,
+      "f1": 0.3325,
+      "recall": 0.471,
+      "precision": 0.2569,
+      "balanced_accuracy": 0.4977,
+      "accuracy": 0.5106,
+      "confusion_matrix": {
+        "tn": 622,
+        "fp": 564,
+        "fn": 219,
+        "tp": 195
+      }
+    },
+    {
+      "name": "Decision Tree (Balanced)",
+      "key": "decision_tree",
+      "cv_roc_auc": 0.4987,
+      "cv_f1": 0.3573,
+      "cv_recall": 0.5901,
+      "cv_balanced_accuracy": 0.4992,
+      "roc_auc": 0.499,
+      "pr_auc": 0.2589,
+      "f1": 0.3531,
+      "recall": 0.5676,
+      "precision": 0.2563,
+      "balanced_accuracy": 0.4963,
+      "accuracy": 0.4619,
+      "confusion_matrix": {
+        "tn": 504,
+        "fp": 682,
+        "fn": 179,
+        "tp": 235
+      }
+    }
+  ],
+  "feature_importances": [
+    {
+      "feature": "listening_time",
+      "importance_raw": 0.01141,
+      "importance_std": 0.00515,
+      "importance_pct": 29.66
+    },
+    {
+      "feature": "skip_rate",
+      "importance_raw": 0.00897,
+      "importance_std": 0.00665,
+      "importance_pct": 23.32
+    },
+    {
+      "feature": "gender",
+      "importance_raw": 0.00862,
+      "importance_std": 0.00352,
+      "importance_pct": 22.39
+    },
+    {
+      "feature": "songs_played_per_day",
+      "importance_raw": 0.00324,
+      "importance_std": 0.00624,
+      "importance_pct": 8.41
+    },
+    {
+      "feature": "ads_listened_per_week",
+      "importance_raw": 0.00294,
+      "importance_std": 0.0019,
+      "importance_pct": 7.64
+    },
+    {
+      "feature": "subscription_type",
+      "importance_raw": 0.00255,
+      "importance_std": 0.00425,
+      "importance_pct": 6.62
+    },
+    {
+      "feature": "age",
+      "importance_raw": 0.00076,
+      "importance_std": 0.00729,
+      "importance_pct": 1.97
+    },
+    {
+      "feature": "offline_listening",
+      "importance_raw": -6e-05,
+      "importance_std": 0.00013,
+      "importance_pct": 0.0
+    },
+    {
+      "feature": "device_type",
+      "importance_raw": -0.00128,
+      "importance_std": 0.00465,
+      "importance_pct": 0.0
+    },
+    {
+      "feature": "country",
+      "importance_raw": -0.00194,
+      "importance_std": 0.00668,
+      "importance_pct": 0.0
+    }
+  ],
+  "dataset_insights": {
+    "total_rows": 8000,
+    "retained_count": 5929,
+    "churned_count": 2071,
+    "churn_rate_pct": 25.89,
+    "retained_rate_pct": 74.11,
+    "categorical_options": {
+      "gender": [
+        "Female",
+        "Male",
+        "Other"
+      ],
+      "country": [
+        "AU",
+        "CA",
+        "DE",
+        "FR",
+        "IN",
+        "PK",
+        "UK",
+        "US"
+      ],
+      "subscription_type": [
+        "Family",
+        "Free",
+        "Premium",
+        "Student"
+      ],
+      "device_type": [
+        "Desktop",
+        "Mobile",
+        "Web"
+      ]
+    },
+    "numeric_stats": {
+      "age": {
+        "min": 16.0,
+        "max": 59.0,
+        "mean": 37.66,
+        "median": 38.0
+      },
+      "listening_time": {
+        "min": 10.0,
+        "max": 299.0,
+        "mean": 154.07,
+        "median": 154.0
+      },
+      "songs_played_per_day": {
+        "min": 1.0,
+        "max": 99.0,
+        "mean": 50.13,
+        "median": 50.0
+      },
+      "skip_rate": {
+        "min": 0.0,
+        "max": 0.6,
+        "mean": 0.3,
+        "median": 0.3
+      },
+      "ads_listened_per_week": {
+        "min": 0.0,
+        "max": 49.0,
+        "mean": 6.94,
+        "median": 0.0
+      },
+      "offline_listening": {
+        "min": 0.0,
+        "max": 1.0,
+        "mean": 0.75,
+        "median": 1.0
+      }
+    },
+    "cohort_churn_rates": {
+      "gender": [
+        {
+          "value": "Female",
+          "users": 2659,
+          "churned": 699,
+          "churn_rate": 26.29
+        },
+        {
+          "value": "Other",
+          "users": 2650,
+          "churned": 694,
+          "churn_rate": 26.19
+        },
+        {
+          "value": "Male",
+          "users": 2691,
+          "churned": 678,
+          "churn_rate": 25.2
+        }
+      ],
+      "country": [
+        {
+          "value": "PK",
+          "users": 999,
+          "churned": 275,
+          "churn_rate": 27.53
+        },
+        {
+          "value": "DE",
+          "users": 1015,
+          "churned": 277,
+          "churn_rate": 27.29
+        },
+        {
+          "value": "FR",
+          "users": 989,
+          "churned": 269,
+          "churn_rate": 27.2
+        },
+        {
+          "value": "AU",
+          "users": 1034,
+          "churned": 266,
+          "churn_rate": 25.73
+        },
+        {
+          "value": "US",
+          "users": 1032,
+          "churned": 262,
+          "churn_rate": 25.39
+        },
+        {
+          "value": "CA",
+          "users": 954,
+          "churned": 237,
+          "churn_rate": 24.84
+        },
+        {
+          "value": "UK",
+          "users": 966,
+          "churned": 239,
+          "churn_rate": 24.74
+        },
+        {
+          "value": "IN",
+          "users": 1011,
+          "churned": 246,
+          "churn_rate": 24.33
+        }
+      ],
+      "subscription_type": [
+        {
+          "value": "Family",
+          "users": 1908,
+          "churned": 525,
+          "churn_rate": 27.52
+        },
+        {
+          "value": "Student",
+          "users": 1959,
+          "churned": 513,
+          "churn_rate": 26.19
+        },
+        {
+          "value": "Premium",
+          "users": 2115,
+          "churned": 530,
+          "churn_rate": 25.06
+        },
+        {
+          "value": "Free",
+          "users": 2018,
+          "churned": 503,
+          "churn_rate": 24.93
+        }
+      ],
+      "device_type": [
+        {
+          "value": "Mobile",
+          "users": 2599,
+          "churned": 699,
+          "churn_rate": 26.89
+        },
+        {
+          "value": "Desktop",
+          "users": 2778,
+          "churned": 715,
+          "churn_rate": 25.74
+        },
+        {
+          "value": "Web",
+          "users": 2623,
+          "churned": 657,
+          "churn_rate": 25.05
+        }
+      ]
+    }
+  },
+  "imbalance_strategy": "Stratified 80/20 split with class_weight='balanced' / balanced sample weights to prevent majority-class collapse on the 74.1% vs 25.9% target distribution."
+}
